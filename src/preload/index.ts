@@ -8,6 +8,12 @@ async function invoke<T>(channel: string, ...args: unknown[]): Promise<T> {
 }
 
 const api: ScannerApi = {
+  setZoomDial: enabled => invoke(IPC.setZoomDial, enabled),
+  onZoomDial: callback => {
+    const listener = (_event: Electron.IpcRendererEvent, direction: number) => callback(direction);
+    ipcRenderer.on(IPC.zoomDial, listener);
+    return () => { ipcRenderer.removeListener(IPC.zoomDial, listener); };
+  },
   getSettings: () => invoke(IPC.getSettings),
   saveSettings: update => invoke(IPC.saveSettings, update),
   importEnv: text => invoke(IPC.importEnv, text),

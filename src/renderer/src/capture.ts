@@ -1,4 +1,5 @@
 import { padBox, type Box, type Frame } from '../../core/presence';
+import { zoomBox } from '../../core/zoom';
 
 /** Width of the frames the detector analyzes. Small keeps it fast; the capture uses full resolution. */
 export const ANALYSIS_WIDTH = 160;
@@ -12,7 +13,9 @@ export function sampleFrame(video: HTMLVideoElement): Frame | null {
   const w = ANALYSIS_WIDTH;
   const h = Math.round((video.videoHeight / video.videoWidth) * w);
   if (analysisCanvas.width !== w || analysisCanvas.height !== h) { analysisCanvas.width = w; analysisCanvas.height = h; }
-  analysisCtx.drawImage(video, 0, 0, w, h);
+  const b = zoomBox(Number(video.dataset.zoom ?? 1));
+  analysisCtx.drawImage(video, b.x * video.videoWidth, b.y * video.videoHeight,
+    b.w * video.videoWidth, b.h * video.videoHeight, 0, 0, w, h);
   return analysisCtx.getImageData(0, 0, w, h);
 }
 
@@ -24,7 +27,7 @@ const MAX_SIDE = 1600; // same limit Cardfolio applies to uploads
 export async function captureShot(video: HTMLVideoElement, box: Box | null): Promise<Shot> {
   const vw = video.videoWidth;
   const vh = video.videoHeight;
-  const b = box ? padBox(box) : { x: 0, y: 0, w: 1, h: 1 };
+  const b = zoomBox(Number(video.dataset.zoom ?? 1), box ? padBox(box) : undefined);
   const sx = Math.round(b.x * vw);
   const sy = Math.round(b.y * vh);
   const sw = Math.max(1, Math.round(b.w * vw));

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, protocol, session, shell } from 'electron';
+import { app, BrowserWindow, globalShortcut, ipcMain, protocol, session, shell } from 'electron';
 import { join } from 'node:path';
 import { saleGrade, toSaleRecord } from '../core/records';
 import type { FoundSale, NewPurchase, ScannedCard, VaultCategory } from '../shared/cards';
@@ -21,6 +21,20 @@ protocol.registerSchemesAsPrivileged([
 
 const MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' } as const;
 
+let zoomDialEnabled = false;
+function releaseZoomDial() {
+  globalShortcut.unregister('VolumeUp');
+  globalShortcut.unregister('VolumeDown');
+}
+function bindZoomDial(win: BrowserWindow): boolean {
+  releaseZoomDial();
+  if (!zoomDialEnabled || !win.isFocused()) return false;
+  const up = globalShortcut.register('VolumeUp', () => win.webContents.send(IPC.zoomDial, 1));
+  const down = globalShortcut.register('VolumeDown', () => win.webContents.send(IPC.zoomDial, -1));
+  if (!up || !down) releaseZoomDial();
+  return up && down;
+}
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1440,
@@ -36,6 +50,9 @@ function createWindow() {
       nodeIntegration: false,
     },
   });
+  win.on('focus', () => { bindZoomDial(win); });
+  win.on('blur', releaseZoomDial);
+  win.on('closed', releaseZoomDial);
   // Sale and price-guide links open in the browser, never inside the app.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\//.test(url)) void shell.openExternal(url);
@@ -85,6 +102,12 @@ async function savePurchase(purchase: NewPurchase) {
 }
 
 app.whenReady().then(() => {
+  handle(IPC.setZoomDial, (enabled: boolean) => {
+    zoomDialEnabled = enabled === true;
+    const win = BrowserWindow.getFocusedWindow();
+    releaseZoomDial();
+    return win ? bindZoomDial(win) : false;
+  });
   // Only the camera is ever granted; everything else is refused.
   session.defaultSession.setPermissionRequestHandler((_wc, permission, callback, details) => {
     callback(permission === 'media' && 'mediaTypes' in details && (details.mediaTypes ?? []).every(t => t === 'video'));
@@ -116,3 +139,4 @@ app.whenReady().then(() => {
 });
 
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+app.on('will-quit', releaseZoomDial);

@@ -26,6 +26,8 @@ export type ConnectionReport = {
 
 /** Everything the page can ask the main process for (exposed as window.scanner). */
 export type ScannerApi = {
+  setZoomDial(enabled: boolean): Promise<boolean>;
+  onZoomDial(callback: (direction: number) => void): () => void;
   getSettings(): Promise<Settings>;
   saveSettings(update: SettingsUpdate): Promise<Settings>;
   /** Reads DATABASE_URL, BLOB_READ_WRITE_TOKEN and OPENAI_API_KEY out of pasted .env text. */
@@ -47,6 +49,8 @@ export type ScannerApi = {
 export type { SaleRecord };
 
 export const IPC = {
+  zoomDial: 'camera:zoom-dial',
+  setZoomDial: 'camera:set-zoom-dial',
   getSettings: 'settings:get',
   saveSettings: 'settings:save',
   importEnv: 'settings:import-env',

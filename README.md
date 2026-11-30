@@ -22,7 +22,9 @@ npx install-electron   # downloads the Electron runtime
 npm run dev
 ```
 
-On first launch, **Settings** opens. Paste a `.env` block with these three keys (or type each one):
+If you already have a `.env` file, put it in the CardScanner project folder before starting the app. The app loads it automatically; credentials saved in Settings take precedence. `OPEN_API_KEY` is also accepted as an alias for `OPENAI_API_KEY`.
+
+Otherwise, on first launch, **Settings** opens. Paste a `.env` block with these three keys (or type each one):
 
 | Key | Where to find it |
 |---|---|
@@ -30,7 +32,7 @@ On first launch, **Settings** opens. Paste a `.env` block with these three keys 
 | `BLOB_READ_WRITE_TOKEN` | Vercel → **Storage** → the Blob store → `.env.local` tab |
 | `OPENAI_API_KEY` | platform.openai.com → API keys (the same key the website uses is fine) |
 
-Then **Save & test connection**: it checks the database (and counts your cards), the photo store, and the OpenAI key, without spending any AI credit. Keys are stored encrypted with your Windows account (DPAPI) in the app's settings file, never in this folder or in git.
+Then **Save & test connection**: it checks the database (and counts your cards), the photo store, and the OpenAI key, without spending any AI credit. Keys saved through Settings are encrypted with your OS account (DPAPI on Windows) in the app's settings file. Keep your local `.env` out of git.
 
 > If Windows says *"An Application Control policy has blocked this file"* when Electron starts, that's Smart App Control blocking `electron.exe`. See **Windows Security → App & browser control → Smart App Control**.
 
@@ -100,6 +102,8 @@ The Cardfolio website owns the database schema: it creates and migrates the tabl
 
 ## Desk and camera tips
 
+- In **Camera** mode, use the **Zoom** slider or `+` / `−` keys for 1–4× digital zoom. The preview, detector and saved scans use the same crop. Changing zoom turns Auto off and clears calibration; clear the desk and calibrate again before using Auto.
+- Enable **Use volume dial for zoom** to use a keyboard's Volume Up / Volume Down dial while the scanner is focused. Switching to another app restores normal volume controls. If registration fails, the app shows a message; use the slider or map your dial to `+` / `−` in your keyboard software. Physical dial behavior depends on the keyboard and macOS and needs testing on your setup.
 - **Black, matte desk** (as you have it). Card borders stand out clearly; black-bordered cards (some sports parallels) are harder for the detector to outline, so press Scan card without relying on the outline, or put them in a toploader.
 - **Fixed, diffused light** from two sides at about 45° to keep glare off holos and slabs. Calibration locks the webcam's exposure and white balance where the camera allows it.
 - **Camera straight down**, with the card filling a third to half of the frame. A 1080p webcam is plenty; crops are sent at up to 1600 px.

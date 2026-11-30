@@ -2,6 +2,7 @@ import { app, safeStorage } from 'electron';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { Settings, SettingsUpdate } from '../shared/ipc';
+import { parseEnv } from '../core/env';
 
 /** Keys never leave the main process; the page only learns whether each one is set. */
 type Secrets = { databaseUrl: string; blobToken: string; openaiKey: string };
@@ -33,12 +34,18 @@ let cache: Stored | null = null;
 
 function load(): Stored {
   if (cache) return cache;
+  let environment: SettingsUpdate = {};
+  try {
+    environment = parseEnv(readFileSync(join(app.getAppPath(), '.env'), 'utf8'));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+  }
   try {
     const raw = JSON.parse(readFileSync(file(), 'utf8'));
-    cache = { ...DEFAULTS, ...raw };
-    for (const k of SECRET_KEYS) cache![k] = unseal(String(raw[k] ?? ''));
+    cache = { ...DEFAULTS, ...environment, ...raw };
+    for (const k of SECRET_KEYS) cache![k] = unseal(String(raw[k] ?? '')) || environment[k] || '';
   } catch {
-    cache = { ...DEFAULTS };
+    cache = { ...DEFAULTS, ...environment };
   }
   return cache!;
 }

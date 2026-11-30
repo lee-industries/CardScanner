@@ -57,6 +57,9 @@ export function App() {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [simulator, setSimulator] = useState<Simulator | null>(null);
   const [sourceError, setSourceError] = useState('');
+  const [zoom, setZoom] = useState(1);
+  const [zoomDial, setZoomDial] = useState(false);
+  const [dialError, setDialError] = useState('');
   /** Off by default: the AI only runs when Scan card is pressed. */
   const [auto, setAuto] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -173,6 +176,38 @@ export function App() {
   // The detector always runs (it's local and free). It only triggers the AI when Auto is on.
   const detection = useDetection(videoRef, box => { if (live.current.auto) void capture(box); });
 
+  const changeZoom = useCallback((value: number) => {
+    const next = Math.max(1, Math.min(4, Math.round(value * 10) / 10));
+    if (videoRef.current) videoRef.current.dataset.zoom = String(next);
+    setZoom(next);
+    detection.reset();
+    setAuto(false);
+  }, [detection.reset]);
+
+  useEffect(() => { changeZoom(1); }, [stream, changeZoom]);
+
+  useEffect(() => {
+    const enabled = zoomDial && scanning && mode === 'camera' && !!stream && !showSettings;
+    let current = true;
+    void api.setZoomDial(enabled).then(ok => {
+      if (current) setDialError(enabled && !ok ? 'Volume dial unavailable. Use + / −, or map the dial to those keys in your keyboard software.' : '');
+    }).catch(() => { if (current) setDialError('Could not enable the dial. Use + / − or the slider.'); });
+    return () => { current = false; void api.setZoomDial(false).catch(() => {}); };
+  }, [zoomDial, scanning, mode, stream, showSettings]);
+
+  useEffect(() => {
+    if (!scanning || mode !== 'camera' || !stream || showSettings) return;
+    const adjust = (direction: number) => changeZoom(Number(videoRef.current?.dataset.zoom ?? 1) + direction * 0.1);
+    const unsubscribe = api.onZoomDial(adjust);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || (event.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return;
+      const direction = ['+', '='].includes(event.key) ? 1 : event.key === '-' ? -1 : 0;
+      if (direction) { event.preventDefault(); adjust(direction); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => { unsubscribe(); window.removeEventListener('keydown', onKey); };
+  }, [scanning, mode, stream, showSettings, changeZoom]);
+
   // A new source (or camera resolution) needs a fresh calibration.
   useEffect(() => { detection.reset(); setAuto(false); }, [stream]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -281,6 +316,7 @@ export function App() {
         <main>
           <div className="left">
             <Stage videoRef={videoRef} stream={stream} mode={mode} onMode={setMode} sourceError={sourceError}
+              zoom={zoom} onZoom={changeZoom} zoomDial={zoomDial} onZoomDial={setZoomDial} dialError={dialError}
               state={detection.state} analysis={detection.analysis} calibrating={detection.calibrating}
               onCalibrate={() => void (async () => {
                 if (mode === 'camera' && stream) await lockExposure(stream);

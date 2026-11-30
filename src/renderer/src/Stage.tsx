@@ -18,6 +18,11 @@ type Props = {
   mode: SourceMode;
   onMode: (mode: SourceMode) => void;
   sourceError: string;
+  zoom: number;
+  onZoom: (zoom: number) => void;
+  zoomDial: boolean;
+  onZoomDial: (enabled: boolean) => void;
+  dialError: string;
   state: PresenceState;
   analysis: Analysis | null;
   calibrating: boolean;
@@ -86,13 +91,26 @@ export function Stage(p: Props) {
       </div>
 
       <div className="video-frame" style={{ aspectRatio: String(aspect) }}>
-        <video ref={p.videoRef} autoPlay muted playsInline />
+        <video ref={p.videoRef} autoPlay muted playsInline data-zoom={p.zoom} style={{ transform: `scale(${p.zoom})` }} />
         {box && p.state !== 'empty' && p.state !== 'uncalibrated' && (
           <div className={`box state-${p.state}`} style={{ left: `${box.x * 100}%`, top: `${box.y * 100}%`, width: `${box.w * 100}%`, height: `${box.h * 100}%` }} />
         )}
         {p.overlay}
         {!p.stream && <div className="video-empty">{p.sourceError || 'Starting video…'}</div>}
       </div>
+
+      {p.mode === 'camera' && <div className="camera-zoom">
+        <div className="row">
+          <label htmlFor="camera-zoom">Zoom {p.zoom.toFixed(1)}×</label>
+          <button className="secondary small" aria-label="Zoom out" disabled={!p.stream || p.zoom <= 1} onClick={() => p.onZoom(p.zoom - 0.1)}>−</button>
+          <input id="camera-zoom" aria-label="Camera zoom" type="range" min="1" max="4" step="0.1" value={p.zoom} disabled={!p.stream} onChange={e => p.onZoom(Number(e.target.value))} />
+          <button className="secondary small" aria-label="Zoom in" disabled={!p.stream || p.zoom >= 4} onClick={() => p.onZoom(p.zoom + 0.1)}>+</button>
+          <button className="ghost small" disabled={!p.stream} onClick={() => p.onZoom(1)}>Reset</button>
+        </div>
+        <label className="check"><input type="checkbox" checked={p.zoomDial} onChange={e => p.onZoomDial(e.target.checked)} /> Use volume dial for zoom while this app is focused</label>
+        <p className="hint">Digital zoom · + / − keys also work. After zooming, clear the desk and recalibrate for Auto.</p>
+        {p.dialError && <p className="error-text" role="status">{p.dialError}</p>}
+      </div>}
 
       <div className="meters">
         <span>Coverage {p.analysis ? `${(p.analysis.coverage * 100).toFixed(1)}%` : '—'}</span>

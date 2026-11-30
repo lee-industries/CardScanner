@@ -76,6 +76,9 @@ section { background: var(--panel); border: 1px solid var(--line); border-radius
 .pill.state-uncalibrated { color: var(--muted); }
 .video-frame { position: relative; width: 100%; background: #000; border-radius: 8px; overflow: hidden; }
 .video-frame video { width: 100%; height: 100%; object-fit: fill; display: block; }
+.camera-zoom { display: grid; gap: 10px; padding: 12px 0; }
+.camera-zoom input[type="range"] { flex: 1; min-width: 60px; }
+.camera-zoom p { margin: 0; }
 .video-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); padding: 20px; text-align: center; }
 .box { position: absolute; border: 2px solid var(--warn); border-radius: 6px; pointer-events: none; transition: all .1s; }
 .box.state-present { border-color: var(--info); box-shadow: 0 0 0 9999px rgba(0,0,0,.25); }
